@@ -120,7 +120,7 @@ print(false_tweets)
 
 ```
 
-## Data Exploration
+## Data Distribution
 
 Now we want to see what data we are working with. The test tweets are our main focus because we want to create an imbalanced set. Used this website for a reference: [Link](https://zablo.net/blog/post/twitter-sentiment-analysis-python-scikit-word2vec-nltk-xgboost/index.html).
 
@@ -136,3 +136,70 @@ plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Amount of F
 ```
 ![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/f4833379-0365-4cdd-8ffd-b72ed9227046)
 
+#### Original Dataset
+
+```python
+df = test_tweets
+false = len(df[df["Is_Unreliable"] == 1])
+true = len(df[df["Is_Unreliable"] == 0])
+dist = [
+    graph_objs.Bar(
+        x=["false", "true"],
+        y=[false, true],
+)]
+plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Sentiment type distribution in Testing set")})
+
+```
+
+#### Create Imbalance
+
+```python
+def create_imbalance(df, removal_count=250):
+    # Shuffle the DataFrame to ensure randomness
+    df_shuffled = df.sample(frac=1, random_state=42).reset_index(drop=True)
+    
+    # Get the count of tweets labeled as false
+    false_count = len(df_shuffled[df_shuffled['Is_Unreliable'] == 1])
+    
+    # Determine the number of false tweets to remove
+    remove_false_count = min(removal_count, false_count)
+    
+    # Remove false tweets
+    removed_count = 0
+    indexes_to_remove = []
+    for index, row in df_shuffled.iterrows():
+        if row['Is_Unreliable'] == 1:
+            indexes_to_remove.append(index)
+            removed_count += 1
+            if removed_count >= remove_false_count:
+                break
+    
+    df_balanced = df_shuffled.drop(indexes_to_remove)
+    
+    return df_balanced
+
+less_false_test_data = create_imbalance(test_tweets, removal_count=250)
+```
+#### After Removal of False Tweets
+
+```python
+df = less_false_test_data
+false = len(df[df["Is_Unreliable"] == 1])
+true = len(df[df["Is_Unreliable"] == 0])
+dist = [
+    graph_objs.Bar(
+        x=["false", "true"],
+        y=[false, true],
+)]
+plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Sentiment type distribution in training set")})
+
+```
+df = less_false_test_data
+false = len(df[df["Is_Unreliable"] == 1])
+true = len(df[df["Is_Unreliable"] == 0])
+dist = [
+    graph_objs.Bar(
+        x=["false", "true"],
+        y=[false, true],
+)]
+plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Sentiment type distribution in training set")})
