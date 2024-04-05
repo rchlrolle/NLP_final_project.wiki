@@ -46,3 +46,76 @@ from gensim.models import Word2Vec, KeyedVectors
 import gensim
 
 ```
+
+## Now we will create a function to clean the text
+
+In this function we are performing:
+*  Tokenization: splitting the sentence into a single element so each portion 
+   can be altered.
+*  Lemmatization: returning word to root form. We do not want the same word in 
+*  different ways. For instance, `help` vs `helping`.
+*  Re: removed hashtags and urls reduce noise
+
+(re, work tokenization, 
+```python
+def clean_text(str_list, lemmatize=True):
+    clean_list = []
+
+    for text in str_list:
+        # Remove pound sign from hashtags
+        text = re.sub(r'#', '', text)
+        # Remove URLs
+        text = re.sub(r"https?:\/\/t.co\/[A-Za-z0-9]*", '', text)
+
+        words = word_tokenize(text)
+        clean_words = []
+
+        lemmatizer = WordNetLemmatizer()  # Move lemmatizer initialization outside the loop
+        
+        for word in words:
+            # Drop words with fewer than 2 characters and drop any punctuation "words", this will also get rid of the emojis
+            if len(word) > 1 and re.match(r'^\w+$', word):
+                if lemmatize:
+                    word = lemmatizer.lemmatize(word)  # Apply lemmatization
+                clean_words.append(word)
+        
+        clean_text = ' '.join(clean_words)
+        clean_list.append(clean_text)
+    
+    return clean_list
+
+```
+
+## Let's load the data
+
+The `fakeNews.csv` file had other social media platform. Therefore, manipulation needed to be completed prior to text cleaning.
+
+```python
+test_tweets = pd.read_csv('COVID19_Dataset-text_labels_only.csv')
+
+
+#Filter tweets for train data (false)
+false_tweets = pd.read_csv('fakeNews.csv')
+# Filter rows where the 'Origin' column is equal to 'Twitter'
+false_tweets.query("Origin == 'Twitter'")
+
+# Display the head of the datasets
+print("COVID-19 Dataset:")
+print(test_tweets.head())
+print("\nFake News Dataset (Twitter Origin):")
+print(false_tweets.head())
+
+```
+
+We want to keep the clean tweets with the labels so the wrapping method was performed. 
+
+```python
+#Clean data 
+test_tweets['clean tweet'] = clean_text(test_tweets['Tweet'])
+false_tweets['clean text'] = clean_text(false_tweets['Text'])
+
+#View Data set
+test_tweets.head()
+print(false_tweets)
+
+```
