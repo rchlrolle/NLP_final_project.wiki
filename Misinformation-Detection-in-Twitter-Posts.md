@@ -119,3 +119,20 @@ test_tweets.head()
 print(false_tweets)
 
 ```
+
+## Data Exploration
+
+Now we want to see what data we are working with. The test tweets are our main focus because we want to create an imbalanced set. Used this website for a reference: [Link](https://zablo.net/blog/post/twitter-sentiment-analysis-python-scikit-word2vec-nltk-xgboost/index.html).
+
+```python
+false = len(false_tweets[false_tweets['Binary Label']== 0])
+dist = [
+    graph_objs.Bar(
+        x=["false tweets"],
+        y=[false],
+)]
+plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Amount of False Tweets in Training Set")})
+
+```
+![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/f4833379-0365-4cdd-8ffd-b72ed9227046)
+
