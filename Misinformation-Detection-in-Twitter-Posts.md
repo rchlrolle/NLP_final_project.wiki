@@ -194,12 +194,6 @@ dist = [
 plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Sentiment type distribution in training set")})
 
 ```
-df = less_false_test_data
-false = len(df[df["Is_Unreliable"] == 1])
-true = len(df[df["Is_Unreliable"] == 0])
-dist = [
-    graph_objs.Bar(
-        x=["false", "true"],
-        y=[false, true],
-)]
-plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Sentiment type distribution in training set")})
+
+![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/68132aac-e0e9-40f4-9e8b-475975da5c11)
+
