@@ -256,7 +256,7 @@ dense_test_X = np.array(embed_test)
 
 ```
 
-#### Once Class SVM Model
+## Once Class SVM Model
 
 ```python
 one_class_svm = OneClassSVM(nu=.01, kernel = 'rbf', gamma ='auto').fit(dense_X) #Fit only on normal instances
@@ -265,7 +265,7 @@ one_class_svm = OneClassSVM(nu=.01, kernel = 'rbf', gamma ='auto').fit(dense_X) 
 #gamma is a decision boundary
 
 ```
-
+## Evaluating Model
 #### Prediction by Default
 
 ```python
@@ -321,7 +321,9 @@ df = pd.DataFrame({
 print(df)
 
 ```
-#### Visual
+## Visual
+
+As shown in the plot below, the One-Class SVM model has an impact on the on detecting some outliers, but the one false tweets embedded in with the reliable tweets are not detected. It appears, further research needs to be conducted and other novelty detection methods need to be performed.
 
 ```python
 #Visualize the actual and predicted anomalies
