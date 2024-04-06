@@ -9,17 +9,11 @@ can spread fast and there are no restrictions on what can be shared due to freed
 import os
 import sys
 import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.base import TransformerMixin
-from sklearn.linear_model import LogisticRegression
-from sklearn.cluster import KMeans
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.model_selection import KFold, GridSearchCV, cross_val_score
-from nltk import word_tokenize, pos_tag
 from nltk.stem import WordNetLemmatizer
-from nltk.corpus import wordnet
+
 
 # Pre-processing of text
 import string
@@ -56,7 +50,7 @@ In this function we are performing:
 *  different ways. For instance, `help` vs `helping`.
 *  Re: removed hashtags and urls reduce noise
 
-(re, work tokenization, 
+
 ```python
 def clean_text(str_list, lemmatize=True):
     clean_list = []
