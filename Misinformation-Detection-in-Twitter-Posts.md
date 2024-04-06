@@ -197,3 +197,147 @@ plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Sentiment t
 
 ![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/68132aac-e0e9-40f4-9e8b-475975da5c11)
 
+## Feature Extraction
+
+Since we are dealing with text, the data needs to be converted into a form, numerical, that the algorithm can understand. We will be using Word2Vec.
+
+```python
+# Load pre-trained Word2Vec model
+word2vec_model = KeyedVectors.load_word2vec_format('GoogleNews-vectors-negative300.bin', binary=True)
+
+def embedding_feats(list_of_lists):
+    DIMENSION = 300
+    zero_vector = np.zeros(DIMENSION)
+    feats = []
+    for tokens in list_of_lists:
+        feat_for_this =  np.zeros(DIMENSION)
+        count_for_this = 0
+        for token in tokens:
+            if token in word2vec_model:
+                feat_for_this += word2vec_model[token]
+                count_for_this +=1
+        feats.append(feat_for_this/count_for_this)        
+    return feats
+
+train_feats = embedding_feats(false_tweets['clean text'])
+test_feats = embedding_feats(less_false_test_data['clean tweet'])
+
+# Convert to dense matrices
+dense_train_X = np.array(train_feats)
+dense_test_X = np.array(test_feats)
+
+print("Train feature shape:", dense_train_X.shape)
+print("Test feature shape:", dense_test_X.shape)
+
+```
+## Training the Model
+
+#### Preparing Test and Training Data for Model
+```python
+#Now using solely false tweets
+train_x = false_tweets
+
+#Convert to Word2Vec
+embed_x = embedding_feats(train_x)
+
+#Dense
+dense_X = np.array(embed_x)
+
+trainy = false_tweets['Binary Label']
+
+test_X = less_false_test_data['clean tweet']
+test_y = less_false_test_data['Is_Unreliable']
+
+#Convert to Word2Vec
+embed_test = embedding_feats(test_X)
+
+#Dense
+dense_test_X = np.array(embed_test)
+
+```
+
+#### Once Class SVM Model
+
+```python
+one_class_svm = OneClassSVM(nu=.01, kernel = 'rbf', gamma ='auto').fit(dense_X) #Fit only on normal instances
+# nu means it allows 1% of outliers in the dataset ( we know the training data is 17% of the testing)
+# maps data from a low demensional space to a high dimensional space
+#gamma is a decision boundary
+
+```
+
+#### Prediction by Default
+
+```python
+prediction = one_class_svm.predict(dense_test_X)
+
+#Change the anomalies' valyes to make it consistent with the true values
+prediction = [1 if i==-1 else 0 for i in prediction] #Changed from -1 to 1 and 1 to 0 for binary classification
+
+#Performance
+print(classification_report(test_y, prediction))
+
+#Get the scores for the testing dataset
+score = one_class_svm.score_samples(dense_test_X)
+
+
+```
+
+```python
+
+#Check the score for 2% of outliers
+score_threshold = np.percentile(score,2)
+print(f'The customized score threshold for 2% of outliers is {score_threshold: .2f}')
+
+#Check the model performance at 2% threshold 
+customized_prediction = [1 if i < score_threshold else 0 for i in score]
+
+
+#Check the prediction performance
+print(classification_report(test_y, customized_prediction))
+```
+
+## Plotting results
+
+#### Gathering Results in data frame
+
+`PCA` is a linear dimensionality reduction technique that finds the principal components of the data and projects it onto a lower-dimensional space. It's commonly used for reducing the dimensionality of high-dimensional feature vectors.
+
+```python
+X = dense_test_X
+
+pca = PCA(n_components=2)
+X_pca = pca.fit_transform(X)
+
+df = pd.DataFrame({
+    'Feature 1': X_pca[:, 0],  # Assuming you want to use the first feature of dense_test_X
+    'Feature 2': X_pca[:, 1],  # Assuming you want to use the second feature of dense_test_X
+    'Binary Label': test_y,
+    'one_class_svm_prediction': prediction,
+    'one_class_svm_prediction_customized': customized_prediction
+})
+
+# Display the DataFrame
+print(df)
+
+```
+#### Visual
+
+```python
+#Visualize the actual and predicted anomalies
+fig, (ax0, ax1, ax2)= plt.subplots(1,3, sharey=True, figsize=(20,6))
+
+#Ground truth 
+ax0.set_title('Original')
+ax0.scatter(df['Feature 1'], df['Feature 2'], c=df['Binary Label'], cmap='rainbow')
+
+#One-Class SVM Predictions
+ax1.set_title('One-Class SVM Predictions')
+ax1.scatter(df['Feature 1'], df['Feature 2'], c=df['one_class_svm_prediction'], cmap='rainbow')
+
+#One-Class SVM Predictions
+ax2.set_title('One-Class SVM Predictions with Customized Threshold')
+ax2.scatter(df['Feature 1'], df['Feature 2'], c=df['one_class_svm_prediction_customized'], cmap='rainbow')
+
+```
+![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/b88332fc-6d87-48f8-ba14-b9d2b6ea43fd)
