@@ -105,7 +105,7 @@ print(false_tweets.head())
 
 ```
 
-We want to keep the clean tweets with the labels so the wrapping method was performed. 
+We want to keep the clean tweets with the labels, so the wrapping method was performed. 
 
 ```python
 #Clean data 
@@ -269,7 +269,7 @@ one_class_svm = OneClassSVM(nu=.01, kernel = 'rbf', gamma ='auto').fit(dense_X) 
 ```python
 prediction = one_class_svm.predict(dense_test_X)
 
-#Change the anomalies' valyes to make it consistent with the true values
+#Change the anomalies' values to make it consistent with the true values
 prediction = [1 if i==-1 else 0 for i in prediction] #Changed from -1 to 1 and 1 to 0 for binary classification
 
 #Performance
@@ -278,8 +278,14 @@ print(classification_report(test_y, prediction))
 #Get the scores for the testing dataset
 score = one_class_svm.score_samples(dense_test_X)
 
-
 ```
+
+![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/352a838f-f9bb-4af8-b63c-855ac15e20ef)
+
+
+### Hyperparameter Tuning
+
+We adjusted the threshold... 
 
 ```python
 
@@ -294,6 +300,10 @@ customized_prediction = [1 if i < score_threshold else 0 for i in score]
 #Check the prediction performance
 print(classification_report(test_y, customized_prediction))
 ```
+
+![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/b0837289-2a14-44ed-8f18-deb1542c2a07)
+
+
 
 ## Plotting results
 
@@ -321,7 +331,6 @@ print(df)
 ```
 ## Visual
 
-As shown in the plot below, the One-Class SVM model has an impact on the on detecting some outliers, but the one false tweets embedded in with the reliable tweets are not detected. It appears, further research needs to be conducted and other novelty detection methods need to be performed.
 
 ```python
 #Visualize the actual and predicted anomalies
