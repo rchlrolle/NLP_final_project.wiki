@@ -73,6 +73,10 @@ def clean_text(str_list, lemmatize=True):
                     word = lemmatizer.lemmatize(word)  # Apply lemmatization
                 clean_words.append(word)
         
+        # Remove stop words
+        stop_words = set(nltk.corpus.stopwords.words('english'))
+        clean_words = [word for word in clean_words if word.lower() not in stop_words]
+        
         clean_text = ' '.join(clean_words)
         clean_list.append(clean_text)
     
