@@ -1,7 +1,6 @@
 # Problem to be Solved
 
-In this digital age, social media is commonly used by millions of people. Information
-can spread fast and there are no restrictions on what can be shared due to freedom of speech. Therefore these posts, whether intentional or not, spread false information resulting in a detrimental impact on the reader’s behavior. It is important for these social media platforms to rapidly detect misinformation that has been posted, yet the continuous challenge is the surplus amount of data, ambiguity of text, and unique ways a post is structured. Using a Natural Language Processing(NLP) technique called One Class SVM, the goal is to detect unreliable posts in a timely manner while being cost effective. Others have run experiments prior, but I will be applying this strategy to an imbalance dataset. The training class will be solely false tweets. While, the testing portion will have a sample of data.
+The objective of this study is to introduce a novel approach for accurately identifying misinformation disseminated through social media channels. Employing One-Class Support Vector Machine (OCSVM), the aim is to identify such misleading posts irrespective of the overall volume and the proportion of reliable versus unreliable content. While previous experiments have been conducted in this domain, this study endeavors to simulate real-world conditions by utilizing an imbalanced dataset. Specifically, the analysis will focus on tweets pertaining to the COVID-19 pandemic.
 
 ## First let's load the necessary packages.
 
@@ -9,20 +8,26 @@ can spread fast and there are no restrictions on what can be shared due to freed
 import os
 import sys
 import numpy as np
+from sklearn.base import TransformerMixin
+
+from sklearn.cluster import KMeans
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import GridSearchCV
+from nltk import word_tokenize, pos_tag
 from nltk.stem import WordNetLemmatizer
+from nltk.corpus import wordnet
 
-
-# Pre-processing of text
+#pre-processing of text
 import string
 import re
 import nltk
-from nltk.tokenize import TweetTokenizer
+from nltk.tokenize import TweetTokenizer, word_tokenize
+from nltk.stem import WordNetLemmatizer
 from nltk.corpus import stopwords
 
-import pandas as pd  # To work with csv files
+import pandas as pd #to work with csv files
 import matplotlib.pyplot as plt
 
 from sklearn import svm
@@ -30,15 +35,36 @@ from sklearn.svm import OneClassSVM
 import plotly
 from plotly import graph_objs
 from sklearn.datasets import make_classification
+import pandas as pd
+import numpy as np
 from collections import Counter
 
+import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
+from sklearn.svm import OneClassSVM
 from sklearn.metrics import classification_report
 
 from gensim.models import Word2Vec, KeyedVectors
 # Load vectors directly from the file
 import gensim
+import numpy as np
+import matplotlib.pyplot as plt
 
+#visuals
+import plotly
+from plotly import graph_objs
+
+#Word2Vec
+from gensim.models import Word2Vec, KeyedVectors
+# Load vectors directly from the file
+import gensim
+
+#Training OneClass SVM
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import OneClassSVM
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import classification_report
 ```
 
 ## Now we will create a function to clean the text
@@ -83,7 +109,15 @@ def clean_text(str_list, lemmatize=True):
     return clean_list
 
 ```
+## Example
 
+```python
+
+sentence = ["I went to a birthday party"]
+
+clean_text(sentence)
+
+```
 ## Let's load the data
 
 The `fakeNews.csv` file had other social media platform. Therefore, manipulation needed to be completed prior to text cleaning.
@@ -93,15 +127,18 @@ test_tweets = pd.read_csv('COVID19_Dataset-text_labels_only.csv')
 
 
 #Filter tweets for train data (false)
-false_tweets = pd.read_csv('fakeNews.csv')
+false_tweets = pd.read_csv('Train.csv')
 # Filter rows where the 'Origin' column is equal to 'Twitter'
-false_tweets.query("Origin == 'Twitter'")
+false_tweets.query("label == 0")
+#Changing Label to 1 to make it more consistent with the other dataset
+false_tweets.loc[false_tweets['label'] == 0, 'label'] = 1
 
 # Display the head of the datasets
 print("COVID-19 Dataset:")
 print(test_tweets.head())
 print("\nFake News Dataset (Twitter Origin):")
 print(false_tweets.head())
+
 
 ```
 
@@ -110,11 +147,11 @@ We want to keep the clean tweets with the labels, so the wrapping method was per
 ```python
 #Clean data 
 test_tweets['clean tweet'] = clean_text(test_tweets['Tweet'])
-false_tweets['clean text'] = clean_text(false_tweets['Text'])
+false_tweets['clean text'] = clean_text(false_tweets['text'])
 
 #View Data set
 test_tweets.head()
-print(false_tweets)
+false_tweets.head()
 
 ```
 
@@ -123,16 +160,16 @@ print(false_tweets)
 Now we want to see what data we are working with. The test tweets are our main focus because we want to create an imbalanced set. Used this website for a reference: [Link](https://zablo.net/blog/post/twitter-sentiment-analysis-python-scikit-word2vec-nltk-xgboost/index.html).
 
 ```python
-false = len(false_tweets[false_tweets['Binary Label']== 0])
+false = len(false_tweets[false_tweets['label']== 1])
 dist = [
     graph_objs.Bar(
         x=["false tweets"],
         y=[false],
 )]
 plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Amount of False Tweets in Training Set")})
-
 ```
-![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/f4833379-0365-4cdd-8ffd-b72ed9227046)
+![Screenshot 2024-05-07 223131](https://github.com/rchlrolle/NLP_final_project/assets/155335768/d5be1982-d28b-444e-9a38-208189cb09bc)
+
 
 #### Original Dataset
 
@@ -148,6 +185,9 @@ dist = [
 plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Sentiment type distribution in Testing set")})
 
 ```
+![Balance Test Dataset](https://github.com/rchlrolle/NLP_final_project/assets/155335768/fc722d7e-9e23-4e5c-b24a-25d60f5c6603)
+
+
 
 #### Create Imbalance
 
@@ -178,6 +218,8 @@ def create_imbalance(df, removal_count=250):
 
 less_false_test_data = create_imbalance(test_tweets, removal_count=250)
 ```
+
+
 #### After Removal of False Tweets
 
 ```python
@@ -192,8 +234,8 @@ dist = [
 plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Sentiment type distribution in training set")})
 
 ```
+![Imbalance Test Dataset](https://github.com/rchlrolle/NLP_final_project/assets/155335768/d33fd214-a361-467c-8c52-a540a51d6cd9)
 
-![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/68132aac-e0e9-40f4-9e8b-475975da5c11)
 
 ## Feature Extraction
 
@@ -217,91 +259,71 @@ def embedding_feats(list_of_lists):
         feats.append(feat_for_this/count_for_this)        
     return feats
 
-train_feats = embedding_feats(false_tweets['clean text'])
-test_feats = embedding_feats(less_false_test_data['clean tweet'])
+#Embed Train X
+train_x = embedding_feats(false_tweets['clean text'])
 
-# Convert to dense matrices
-dense_train_X = np.array(train_feats)
-dense_test_X = np.array(test_feats)
+#Embed Text X
+test_X = less_false_test_data['clean tweet']
+embed_test = embedding_feats(test_X)
 
-print("Train feature shape:", dense_train_X.shape)
-print("Test feature shape:", dense_test_X.shape)
+#Ys
+train_y = false_tweets['label']
+test_y = less_false_test_data['Is_Unreliable']
 
 ```
+
+
+
 ## Training the Model
 
 #### Preparing Test and Training Data for Model
 ```python
-#Now using solely false tweets
-train_x = false_tweets
-
-#Convert to Word2Vec
-embed_x = embedding_feats(train_x)
-
-#Dense
-dense_X = np.array(embed_x)
-
-trainy = false_tweets['Binary Label']
-
-test_X = less_false_test_data['clean tweet']
-test_y = less_false_test_data['Is_Unreliable']
-
-#Convert to Word2Vec
-embed_test = embedding_feats(test_X)
-
-#Dense
-dense_test_X = np.array(embed_test)
-
-```
-
-## Once Class SVM Model
-
-```python
-one_class_svm = OneClassSVM(nu=.01, kernel = 'rbf', gamma ='auto').fit(dense_X) #Fit only on normal instances
-# nu means it allows 1% of outliers in the dataset ( we know the training data is 17% of the testing)
+one_class_svm = OneClassSVM(nu=.01, kernel = 'rbf', gamma ='auto').fit(train_x)
+# nu means it allows 1% of outliers in the dataset ( we know the training data is 10% of the testing)
 # maps data from a low demensional space to a high dimensional space
-#gamma is a decision boundary
-
+# gamma is a decision boundary
 ```
-## Evaluating Model
-#### Prediction by Default
+
+#Prediction by Default Score Threshold
 
 ```python
 prediction = one_class_svm.predict(dense_test_X)
 
 #Change the anomalies' values to make it consistent with the true values
-prediction = [1 if i==-1 else 0 for i in prediction] #Changed from -1 to 1 and 1 to 0 for binary classification
+prediction = [ 1 if i==-1 else 0 for i in prediction] #Changed from -1 to 1 and 1 to 0 for binary classification
 
 #Performance
 print(classification_report(test_y, prediction))
-
-#Get the scores for the testing dataset
-score = one_class_svm.score_samples(dense_test_X)
-
 ```
 
-![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/352a838f-f9bb-4af8-b63c-855ac15e20ef)
+![Default Threshold: Classification Report](https://github.com/rchlrolle/NLP_final_project/assets/155335768/e584f1a8-6bad-4627-83dc-94235186a335)
+
+
 
 
 ### Hyperparameter Tuning
 
-We adjusted the threshold... 
+We customize the score threshold... 
 
 ```python
 
-#Check the score for 2% of outliers
-score_threshold = np.percentile(score,2)
-print(f'The customized score threshold for 2% of outliers is {score_threshold: .2f}')
+#Get the scores for the testing dataset
+score = one_class_svm.score_samples(dense_test_X)
 
-#Check the model performance at 2% threshold 
-customized_prediction = [1 if i < score_threshold else 0 for i in score]
+
+#Check the score for 10% of outliers
+score_threshold = np.percentile(score,1)
+print(f'The customized score threshold for 1% of outliers is {score_threshold: .2f}')
+
+#Check the model performance at 10% threshold 
+customized_prediction = [0 if i > score_threshold else 1 for i in score]
 
 
 #Check the prediction performance
 print(classification_report(test_y, customized_prediction))
 ```
+![Customized Score Threshold: Classification Report](https://github.com/rchlrolle/NLP_final_project/assets/155335768/168c12c3-ad0a-4099-8c8d-d6fb60269ab0)
 
-![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/b0837289-2a14-44ed-8f18-deb1542c2a07)
 
 
 
@@ -312,14 +334,17 @@ print(classification_report(test_y, customized_prediction))
 `PCA` is a linear dimensionality reduction technique that finds the principal components of the data and projects it onto a lower-dimensional space. It's commonly used for reducing the dimensionality of high-dimensional feature vectors.
 
 ```python
+
+from sklearn.decomposition import PCA
+
 X = dense_test_X
 
 pca = PCA(n_components=2)
 X_pca = pca.fit_transform(X)
 
 df = pd.DataFrame({
-    'Feature 1': X_pca[:, 0],  # Assuming you want to use the first feature of dense_test_X
-    'Feature 2': X_pca[:, 1],  # Assuming you want to use the second feature of dense_test_X
+    'Feature 1': X_pca[:, 0],  # the first feature of dense_test_X
+    'Feature 2': X_pca[:, 1],  # the second feature of dense_test_X
     'Binary Label': test_y,
     'one_class_svm_prediction': prediction,
     'one_class_svm_prediction_customized': customized_prediction
@@ -327,18 +352,26 @@ df = pd.DataFrame({
 
 # Display the DataFrame
 print(df)
-
 ```
+
+
+
+
+
+
+
+
 ## Visual
 
 
 ```python
 #Visualize the actual and predicted anomalies
-fig, (ax0, ax1, ax2)= plt.subplots(1,3, sharey=True, figsize=(20,6))
+fig, (ax0, ax1, ax2)= plt.subplots(1,3, sharey=True, figsize=(20,6) )
 
 #Ground truth 
 ax0.set_title('Original')
 ax0.scatter(df['Feature 1'], df['Feature 2'], c=df['Binary Label'], cmap='rainbow')
+
 
 #One-Class SVM Predictions
 ax1.set_title('One-Class SVM Predictions')
@@ -347,6 +380,6 @@ ax1.scatter(df['Feature 1'], df['Feature 2'], c=df['one_class_svm_prediction'], 
 #One-Class SVM Predictions
 ax2.set_title('One-Class SVM Predictions with Customized Threshold')
 ax2.scatter(df['Feature 1'], df['Feature 2'], c=df['one_class_svm_prediction_customized'], cmap='rainbow')
-
 ```
-![image](https://github.com/rchlrolle/NLP_final_project/assets/155335768/b88332fc-6d87-48f8-ba14-b9d2b6ea43fd)
+![One Class SVM Results](https://github.com/rchlrolle/NLP_final_project/assets/155335768/55e30cbf-c7d6-4b18-a4b7-458c715424dd)
+
