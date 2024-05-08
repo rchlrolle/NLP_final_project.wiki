@@ -168,7 +168,7 @@ dist = [
 )]
 plotly.offline.iplot({"data":dist, "layout":graph_objs.Layout(title="Amount of False Tweets in Training Set")})
 ```
-![Screenshot 2024-05-07 223131](https://github.com/rchlrolle/NLP_final_project/assets/155335768/d5be1982-d28b-444e-9a38-208189cb09bc)
+![False Training Set](https://github.com/rchlrolle/NLP_final_project/assets/155335768/d5be1982-d28b-444e-9a38-208189cb09bc)
 
 
 #### Original Dataset
